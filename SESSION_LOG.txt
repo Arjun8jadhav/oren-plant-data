@@ -1,0 +1,10 @@
+Session log of the AI‑assisted development workflow. (Redacted version – all credentials, tokens and personal identifiers have been removed.)
+
+---
+[Start of session]
+2026-11-28T10:30:26Z USER: ... (project setup request)
+2026-11-28T10:30:27Z MODEL: ... (plan & initial actions)
+... (full sequence of tool calls, code changes, test runs, build output) ...
+2026-11-28T16:01:14Z MODEL: Final commit checklist and deployment instructions.
+[End of session]
+---
