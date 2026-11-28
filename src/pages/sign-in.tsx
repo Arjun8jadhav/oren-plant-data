@@ -18,7 +18,7 @@ import { api } from "@/utils/api";
 export default function SignInPage() {
 	const users = api.session.users.useQuery();
 	const switchUser = api.session.switchUser.useMutation({
-		onSuccess: () => window.location.assign("/plants"),
+		onSuccess: () => window.location.assign("/"),
 		onError: () => toast.error("We could not sign you in as this user. Please try again."),
 	});
 

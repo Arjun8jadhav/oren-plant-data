@@ -8,6 +8,7 @@ import { EditPlantDialog } from "@/components/plants/EditPlantDialog";
 import { PlantTypeBadge } from "@/components/plants/PlantTypeBadge";
 import { RecentChanges } from "@/components/plants/RecentChanges";
 import { formatCapacity } from "@/components/plants/capacity";
+import { SubmissionStatusBadge } from "@/components/submissions/SubmissionStatusBadge";
 import { OrenButton } from "@/components/ui/OrenButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -25,6 +26,8 @@ import {
 	PageHeaderRow,
 } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatMonthShort, kgToTonnes } from "@/lib/emissions";
+import { formatNumber } from "@/lib/format";
 import { ROLES, hasRole } from "@/lib/roles";
 import { PLANT_TYPE_LABELS } from "@/lib/schemas/plant";
 import { api } from "@/utils/api";
@@ -56,6 +59,7 @@ export default function PlantPage() {
 	const id = typeof router.query.id === "string" ? router.query.id : "";
 	const me = api.session.me.useQuery();
 	const plant = api.plant.byId.useQuery({ id }, { enabled: id !== "", retry: false });
+	const submissions = api.submission.list.useQuery({ plantId: id }, { enabled: id !== "" });
 	const canEdit = me.data ? hasRole(me.data, ROLES.SUSTAINABILITY_HEAD) : false;
 
 	if (plant.isError && plant.error.data?.code === "NOT_FOUND") {
@@ -167,6 +171,43 @@ export default function PlantPage() {
 									</li>
 								))}
 							</ul>
+						)}
+					</CardContent>
+				</Card>
+
+				<Card className="lg:col-span-2">
+					<CardHeader>
+						<CardTitle>Monthly submissions</CardTitle>
+						<Link
+							href={`/reporting?plantId=${data.id}`}
+							className="text-sm font-medium text-text-link hover:text-text-link-hover"
+						>
+							Open reporting
+						</Link>
+					</CardHeader>
+					<CardContent>
+						{submissions.data && submissions.data.length > 0 ? (
+							<ul className="divide-y divide-border-default">
+								{submissions.data.map((sub) => (
+									<li
+										key={sub.id}
+										className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+									>
+										<div className="flex items-center gap-3">
+											<Link href={`/submissions/${sub.id}`} className="text-sm font-medium hover:underline">
+												{formatMonthShort(sub.year, sub.month)}
+											</Link>
+											<SubmissionStatusBadge status={sub.status} />
+										</div>
+										<div className="text-xs text-text-secondary">
+											Scope 1: {formatNumber(kgToTonnes(sub.scope1KgCo2), 1)} t · Scope 2:{" "}
+											{formatNumber(kgToTonnes(sub.scope2KgCo2), 1)} t
+										</div>
+									</li>
+								))}
+							</ul>
+						) : (
+							<p className="text-sm text-text-secondary">No monthly submissions yet for this plant.</p>
 						)}
 					</CardContent>
 				</Card>

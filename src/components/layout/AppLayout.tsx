@@ -1,4 +1,4 @@
-import { AlertTriangle, Factory, Flame } from "lucide-react";
+import { AlertTriangle, BarChart3, CheckSquare, ClipboardList, Factory, Flame } from "lucide-react";
 import { useRouter } from "next/router";
 import { type ReactNode, useEffect } from "react";
 
@@ -25,6 +25,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/utils/api";
 
 const NAV_ITEMS = [
+	{ href: "/dashboard", label: "Company CO2", icon: BarChart3 },
+	{ href: "/reporting", label: "Monthly reporting", icon: ClipboardList },
+	{ href: "/review", label: "Review queue", icon: CheckSquare },
 	{ href: "/plants", label: "Plants", icon: Factory },
 	{ href: "/factors", label: "Emission factors", icon: Flame },
 ];
