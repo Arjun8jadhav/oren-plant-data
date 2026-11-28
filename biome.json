@@ -23,7 +23,7 @@
 	},
 	"overrides": [
 		{
-			"include": ["src/pages/**", "*.config.js", "*.config.mjs", "*.config.ts"],
+			"include": ["src/pages/**", "*.config.js", "*.config.mjs", "*.config.ts", "neon.ts"],
 			"linter": { "rules": { "style": { "noDefaultExport": "off" } } }
 		}
 	]
