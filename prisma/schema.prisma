@@ -9,26 +9,32 @@ datasource db {
 }
 
 model Company {
-  id         String      @id @default(cuid())
-  name       String      @unique
-  createdAt  DateTime    @default(now())
-  users      User[]
-  plants     Plant[]
-  changeLogs ChangeLog[]
+  id          String              @id @default(cuid())
+  name        String              @unique
+  createdAt   DateTime            @default(now())
+  users       User[]
+  plants      Plant[]
+  changeLogs  ChangeLog[]
+  submissions MonthlySubmission[]
+  events      SubmissionEvent[]
 }
 
 model User {
-  id        String      @id @default(cuid())
-  name      String
-  email     String      @unique
+  id                   String              @id @default(cuid())
+  name                 String
+  email                String              @unique
   /// Values from ROLES in src/lib/roles.ts. A user can hold more than one role.
-  roles     String[]
-  companyId String
-  company   Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  roles                String[]
+  companyId            String
+  company              Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   /// Plants whose data this user is responsible for.
-  plants    Plant[]     @relation("PlantDataOwners")
-  changes   ChangeLog[]
-  createdAt DateTime    @default(now())
+  plants               Plant[]             @relation("PlantDataOwners")
+  changes              ChangeLog[]
+  submittedSubmissions MonthlySubmission[] @relation("SubmissionSubmittedBy")
+  reviewedSubmissions  MonthlySubmission[] @relation("SubmissionReviewedBy")
+  updatedSubmissions   MonthlySubmission[] @relation("SubmissionUpdatedBy")
+  submissionEvents     SubmissionEvent[]
+  createdAt            DateTime            @default(now())
 }
 
 enum PlantType {
@@ -37,7 +43,7 @@ enum PlantType {
 }
 
 model Plant {
-  id                String    @id @default(cuid())
+  id                String              @id @default(cuid())
   /// The company's own code for the plant, for example P01.
   code              String
   name              String
@@ -46,12 +52,91 @@ model Plant {
   type              PlantType
   cementCapacityTpa Int
   companyId         String
-  company           Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  dataOwners        User[]    @relation("PlantDataOwners")
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  company           Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  dataOwners        User[]              @relation("PlantDataOwners")
+  submissions       MonthlySubmission[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
 
   @@unique([companyId, code])
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+model MonthlySubmission {
+  id             String            @id @default(cuid())
+  companyId      String
+  company        Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  plantId        String
+  plant          Plant             @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  year           Int
+  month          Int
+  status         SubmissionStatus  @default(DRAFT)
+  version        Int               @default(1)
+  scope1KgCo2    Float             @default(0)
+  scope2KgCo2    Float             @default(0)
+  totalKgCo2     Float             @default(0)
+  clinkerTonnes  Float?
+  /// Computed anomaly/validation flags: [{ code, severity, message, factorKey? }]
+  flags          Json              @default("[]")
+  ownerNote      String?
+  submittedById  String?
+  submittedBy    User?             @relation("SubmissionSubmittedBy", fields: [submittedById], references: [id], onDelete: NoAction)
+  submittedAt    DateTime?
+  reviewedById   String?
+  reviewedBy     User?             @relation("SubmissionReviewedBy", fields: [reviewedById], references: [id], onDelete: NoAction)
+  reviewedAt     DateTime?
+  reviewComment  String?
+  approvedAt     DateTime?
+  updatedById    String
+  updatedBy      User              @relation("SubmissionUpdatedBy", fields: [updatedById], references: [id], onDelete: NoAction)
+  items          SubmissionItem[]
+  events         SubmissionEvent[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([plantId, year, month])
+  @@index([companyId, year, month, status])
+}
+
+model SubmissionItem {
+  id                 String            @id @default(cuid())
+  submissionId       String
+  submission         MonthlySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  factorKey          String
+  quantity           Float
+  unit               String
+  normalizedQuantity Float
+  factorUnit         String
+  kgCo2PerUnit       Float
+  factorSource       String
+  scope              Int
+  co2Kg              Float
+  note               String?
+
+  @@unique([submissionId, factorKey])
+}
+
+model SubmissionEvent {
+  id           String            @id @default(cuid())
+  companyId    String
+  company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  submissionId String
+  submission   MonthlySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actorId      String
+  actor        User              @relation(fields: [actorId], references: [id], onDelete: NoAction)
+  action       String
+  comment      String?
+  snapshot     Json?
+  createdAt    DateTime          @default(now())
+
+  @@index([submissionId, createdAt])
+  @@index([companyId, createdAt])
 }
 
 /// Who changed what, and when. Written by recordChange in src/server/helpers/changeLog.ts.
